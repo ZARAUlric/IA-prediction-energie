@@ -75,7 +75,8 @@ def get_comparison_results(dataset_name):
     """Récupère les résultats de comparaison depuis le fichier CSV"""
     try:
         import pandas as pd
-        df = pd.read_csv(f"../results/{dataset_name}_comparison.csv")
+        results = os.path.join(os.path.dirname(__file__), "..", "results")
+        df = pd.read_csv(os.path.join(results, f"{dataset_name}_comparison.csv"))
         return df
     except Exception as e:
         return None

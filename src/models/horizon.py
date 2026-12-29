@@ -4,6 +4,7 @@ Méthode directe : l'horizon h est une variable du modèle, qui n'utilise que de
 valeurs connues au moment de la prévision (pas d'approche récursive).
 """
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -48,7 +49,13 @@ def make_pairs(series: pd.Series, n_per_origin: int, seed: int):
 
 @lru_cache(maxsize=2)
 def get_model(dataset: str) -> XGBRegressor:
-    """Entraîne le modèle au premier appel, puis le garde en mémoire."""
+    """Charge le modèle préparé, sinon l'entraîne au premier appel."""
+    saved = Path(f"models/horizon_{dataset}.json")
+    if saved.exists():
+        model = XGBRegressor()
+        model.load_model(saved)
+        return model
+
     series = load_series(dataset, "train")
     origins, steps, y = make_pairs(series, 6, seed=42)
     model = XGBRegressor(n_estimators=300, max_depth=5, learning_rate=0.03,
