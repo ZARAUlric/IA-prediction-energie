@@ -1,10 +1,11 @@
 import gradio as gr
 import pandas as pd
 import requests
+import os
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-API_URL = "http://localhost:8000"
+API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 
 def get_datasets():

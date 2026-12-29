@@ -1,0 +1,8 @@
+.git
+.venv
+mlruns
+data
+models
+*.zip
+*.parquet
+__pycache__

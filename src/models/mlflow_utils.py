@@ -35,7 +35,7 @@ def log_metrics(metrics):
 def log_feature_importance(importance_dict, artifact_name="feature_importance.json"):
     """Log l'importance des features"""
     with open(artifact_name, 'w') as f:
-        json.dump(importance_dict, f, indent=2)
+        json.dump(importance_dict, f, indent=2, default=float)
     mlflow.log_artifact(artifact_name)
 
 

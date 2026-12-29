@@ -1,40 +1,49 @@
-version: '3.8'
-
 services:
   api:
     build: .
+    image: energy-prediction
     ports:
       - "8000:8000"
     volumes:
       - ./data:/app/data
       - ./models:/app/models
+      - ./results:/app/results
       - ./monitoring:/app/monitoring
     environment:
       - PYTHONUNBUFFERED=1
+      - MLFLOW_TRACKING_URI=http://mlflow:5000
     command: python -m src.api.main
+    depends_on:
+      - mlflow
     restart: unless-stopped
 
   front:
-    build: .
+    image: energy-prediction
+    pull_policy: never
     ports:
       - "7860:7860"
     volumes:
-      - ./front:/app/front
-      - ./src:/app/src
+      - ./results:/app/results
+    environment:
+      - API_URL=http://api:8000
     working_dir: /app/front
     command: python app.py
-    restart: unless-stopped
     depends_on:
       - api
+    restart: unless-stopped
 
   mlflow:
-    build: .
+    image: energy-prediction
+    pull_policy: never
     ports:
       - "5000:5000"
     volumes:
-      - ./mlruns:/app/mlruns
-    command: mlflow ui --host 0.0.0.0
+      - mlflow_data:/mlflow
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
     restart: unless-stopped
 
 volumes:
-  mlruns:
+  mlflow_data:

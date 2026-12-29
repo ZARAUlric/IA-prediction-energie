@@ -24,7 +24,8 @@ def register_model(model_name, run_id, stage="Staging"):
     client = MlflowClient()
     
     # Enregistrer le modèle
-    model_uri = f"runs:/{run_id}/model"
+    artifact = client.get_run(run_id).data.params["model"]
+    model_uri = f"runs:/{run_id}/{artifact}"
     model_version = mlflow.register_model(model_uri, model_name)
     
     # Transitions de stage
