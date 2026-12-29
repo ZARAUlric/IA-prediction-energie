@@ -1,0 +1,15 @@
+numpy==1.26.4
+pandas==2.2.3
+pyarrow==19.0.1
+scipy==1.14.1
+scikit-learn==1.10.0
+joblib==1.6.0
+PyYAML==6.0.5
+fastapi==0.115.14
+uvicorn==0.58.0
+pydantic==2.10.6
+requests==2.34.2
+gradio==5.16.0
+huggingface_hub==0.36.2
+plotly==5.24.1
+xgboost-cpu==3.5.0
