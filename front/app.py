@@ -257,6 +257,31 @@ def show_anomalies(dataset_name, n_points, contamination, n_injected):
     return text, fig
 
 
+def show_forecast(dataset_name, horizon_label, offset):
+    """Affiche la prévision sur plusieurs heures et les valeurs réelles"""
+    horizon = 24 if horizon_label == "24 heures" else 168
+    try:
+        response = requests.post(
+            f"{API_URL}/predict/horizon",
+            json={"dataset": dataset_name, "horizon": horizon, "offset": int(offset)}
+        )
+        response.raise_for_status()
+        r = response.json()
+    except Exception as e:
+        return f"❌ Erreur: {e}", None
+
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=r["timestamps"], y=r["actual"], mode="lines", name="Réel"))
+    fig.add_trace(go.Scatter(x=r["timestamps"], y=r["predictions"], mode="lines",
+                             name="Prévision", line=dict(dash="dash")))
+    fig.update_layout(template="plotly_white", height=450, xaxis_title="Date",
+                      yaxis_title="Consommation")
+
+    text = (f"**Erreur moyenne (MAE) sur le test : {r['mae']:.3f}** — "
+            f"référence « même heure la semaine précédente » : {r['mae_baseline']:.3f}")
+    return text, fig
+
+
 # Interface Gradio
 with gr.Blocks(title="Prédiction Énergie - Interface", theme=gr.themes.Soft()) as demo:
     gr.Markdown(
@@ -445,6 +470,25 @@ with gr.Blocks(title="Prédiction Énergie - Interface", theme=gr.themes.Soft())
             ano_btn.click(fn=show_anomalies,
                           inputs=[ano_dataset, ano_points, ano_cont, ano_inject],
                           outputs=[ano_text, ano_plot])
+
+        # Onglet Long terme
+        with gr.Tab("📅 Long terme"):
+            gr.Markdown("### Prévision à 24 heures ou 7 jours")
+
+            with gr.Row():
+                hz_dataset = gr.Dropdown(choices=["household", "appliances"],
+                                         value="household", label="Dataset")
+                hz_horizon = gr.Radio(["24 heures", "7 jours"], value="24 heures", label="Horizon")
+                hz_offset = gr.Slider(0, 240, value=0, step=24,
+                                      label="Décalage du départ (heures)")
+
+            hz_btn = gr.Button("📅 Prévoir", variant="primary")
+            hz_text = gr.Markdown()
+            hz_plot = gr.Plot()
+
+            hz_btn.click(fn=show_forecast,
+                         inputs=[hz_dataset, hz_horizon, hz_offset],
+                         outputs=[hz_text, hz_plot])
 
         # Tab 6: API Status
         with gr.Tab("🔌 API Status"):

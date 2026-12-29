@@ -9,6 +9,7 @@ from pathlib import Path
 
 from src.data.loader import load_dataset, get_target, load_feature_list, load_scaler
 from src.models.anomaly import detect_anomalies
+from src.models.horizon import forecast
 
 app = FastAPI(
     title="API Prédiction Énergie",
@@ -218,6 +219,24 @@ async def anomalies_detect(request: AnomalyRequest):
     try:
         return detect_anomalies(request.dataset, request.n_points,
                                 request.contamination, request.n_injected)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class HorizonRequest(BaseModel):
+    dataset: str
+    horizon: int = Field(24, ge=1, le=168)
+    offset: int = Field(0, ge=0)
+
+
+@app.post("/predict/horizon")
+async def predict_horizon(request: HorizonRequest):
+    """Prédit les prochaines heures (jusqu'à 7 jours)"""
+    if request.dataset not in ["household", "appliances"]:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    try:
+        return forecast(request.dataset, request.horizon, request.offset)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
