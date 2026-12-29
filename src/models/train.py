@@ -1,5 +1,7 @@
 import argparse
 import sys
+import joblib
+import mlflow
 from pathlib import Path
 
 import pandas as pd
@@ -121,6 +123,8 @@ def train_model(model_name, dataset_name, tune=False):
         # Log du modèle
         if model_name in ["xgboost", "random_forest"]:
             log_model(model.model, model_name, model_type="sklearn")
+            # Sauvegarde pour l'API
+            joblib.dump(model.model, f"models/{model_name}_{dataset_name}.joblib")
             # Log feature importance
             if hasattr(model, 'get_feature_importance'):
                 importance = model.get_feature_importance()
@@ -144,9 +148,6 @@ def main():
     parser.add_argument("--tune", action="store_true", help="Lancer le tuning d'hyperparamètres")
     
     args = parser.parse_args()
-    
-    # Import mlflow ici pour éviter les imports circulaires
-    import mlflow
     
     train_model(args.model, args.dataset, args.tune)
 

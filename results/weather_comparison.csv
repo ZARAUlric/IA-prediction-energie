@@ -1,0 +1,5 @@
+dataset,version,val_mae,val_rmse,test_mae,test_rmse
+household,sans_meteo,0.3339,0.5108,0.2935,0.4525
+household,avec_meteo,0.3335,0.5104,0.2931,0.4516
+appliances,sans_meteo,177.936,315.238,191.9939,305.6582
+appliances,avec_meteo,177.975,318.6601,188.1382,307.6203

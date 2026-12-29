@@ -1,10 +1,11 @@
 import gradio as gr
 import pandas as pd
 import requests
+import os
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-API_URL = "http://localhost:8000"
+API_URL = os.getenv("API_URL", "http://localhost:8000")
 
 
 def get_datasets():
@@ -227,6 +228,60 @@ def create_time_series_plot(df, target_col):
     return fig
 
 
+def show_anomalies(dataset_name, n_points, contamination, n_injected):
+    """Affiche la courbe de consommation et les anomalies détectées"""
+    try:
+        response = requests.post(
+            f"{API_URL}/anomalies/detect",
+            json={"dataset": dataset_name, "n_points": int(n_points),
+                  "contamination": contamination, "n_injected": int(n_injected)}
+        )
+        response.raise_for_status()
+        r = response.json()
+    except Exception as e:
+        return f"❌ Erreur: {e}", None
+
+    x = r["timestamps"]
+    idx = r["anomalies"]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=x, y=r["values"], mode="lines", name="Consommation"))
+    fig.add_trace(go.Scatter(x=[x[i] for i in idx], y=[r["values"][i] for i in idx],
+                             mode="markers", name="Anomalie",
+                             marker=dict(color="red", size=9)))
+    fig.update_layout(template="plotly_white", height=450, xaxis_title="Date",
+                      yaxis_title="Consommation")
+
+    text = f"**{r['n_anomalies']} anomalies détectées**"
+    if r["n_injected"]:
+        text += f" — pics artificiels retrouvés : {r['n_injected_detected']}/{r['n_injected']}"
+    return text, fig
+
+
+def show_forecast(dataset_name, horizon_label, offset):
+    """Affiche la prévision sur plusieurs heures et les valeurs réelles"""
+    horizon = 24 if horizon_label == "24 heures" else 168
+    try:
+        response = requests.post(
+            f"{API_URL}/predict/horizon",
+            json={"dataset": dataset_name, "horizon": horizon, "offset": int(offset)}
+        )
+        response.raise_for_status()
+        r = response.json()
+    except Exception as e:
+        return f"❌ Erreur: {e}", None
+
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=r["timestamps"], y=r["actual"], mode="lines", name="Réel"))
+    fig.add_trace(go.Scatter(x=r["timestamps"], y=r["predictions"], mode="lines",
+                             name="Prévision", line=dict(dash="dash")))
+    fig.update_layout(template="plotly_white", height=450, xaxis_title="Date",
+                      yaxis_title="Consommation")
+
+    text = (f"**Erreur moyenne (MAE) sur le test : {r['mae']:.3f}** — "
+            f"référence « même heure la semaine précédente » : {r['mae_baseline']:.3f}")
+    return text, fig
+
+
 # Interface Gradio
 with gr.Blocks(title="Prédiction Énergie - Interface", theme=gr.themes.Soft()) as demo:
     gr.Markdown(
@@ -397,6 +452,44 @@ with gr.Blocks(title="Prédiction Énergie - Interface", theme=gr.themes.Soft())
                 outputs=comp_output
             )
         
+        # Onglet Anomalies
+        with gr.Tab("🚨 Anomalies"):
+            gr.Markdown("### Détection des consommations anormales")
+
+            with gr.Row():
+                ano_dataset = gr.Dropdown(choices=["household", "appliances"],
+                                          value="household", label="Dataset")
+                ano_points = gr.Slider(100, 2000, value=500, step=100, label="Nombre d'heures")
+                ano_cont = gr.Slider(0.005, 0.1, value=0.01, step=0.005, label="Sensibilité")
+                ano_inject = gr.Slider(0, 20, value=0, step=1, label="Pics artificiels (test)")
+
+            ano_btn = gr.Button("🚨 Détecter", variant="primary")
+            ano_text = gr.Markdown()
+            ano_plot = gr.Plot()
+
+            ano_btn.click(fn=show_anomalies,
+                          inputs=[ano_dataset, ano_points, ano_cont, ano_inject],
+                          outputs=[ano_text, ano_plot])
+
+        # Onglet Long terme
+        with gr.Tab("📅 Long terme"):
+            gr.Markdown("### Prévision à 24 heures ou 7 jours")
+
+            with gr.Row():
+                hz_dataset = gr.Dropdown(choices=["household", "appliances"],
+                                         value="household", label="Dataset")
+                hz_horizon = gr.Radio(["24 heures", "7 jours"], value="24 heures", label="Horizon")
+                hz_offset = gr.Slider(0, 240, value=0, step=24,
+                                      label="Décalage du départ (heures)")
+
+            hz_btn = gr.Button("📅 Prévoir", variant="primary")
+            hz_text = gr.Markdown()
+            hz_plot = gr.Plot()
+
+            hz_btn.click(fn=show_forecast,
+                         inputs=[hz_dataset, hz_horizon, hz_offset],
+                         outputs=[hz_text, hz_plot])
+
         # Tab 6: API Status
         with gr.Tab("🔌 API Status"):
             gr.Markdown("### État de l'API")

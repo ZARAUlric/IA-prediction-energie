@@ -1,21 +1,20 @@
-FROM python:3.13-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
-# Copier les fichiers de dépendances
-COPY requirements.txt .
+# Bibliothèque requise par XGBoost
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 
-# Installer les dépendances
+# PyTorch version CPU (beaucoup plus légère), pour le LSTM
+RUN pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copier le code source
 COPY src/ ./src/
 COPY configs/ ./configs/
-COPY data/ ./data/
-COPY models/ ./models/
+COPY front/ ./front/
+COPY results/ ./results/
 
-# Exposer les ports
-EXPOSE 8000 7860
-
-# Commande par défaut (API)
+EXPOSE 8000 7860 5000
 CMD ["python", "-m", "src.api.main"]
