@@ -228,6 +228,35 @@ def create_time_series_plot(df, target_col):
     return fig
 
 
+def show_anomalies(dataset_name, n_points, contamination, n_injected):
+    """Affiche la courbe de consommation et les anomalies détectées"""
+    try:
+        response = requests.post(
+            f"{API_URL}/anomalies/detect",
+            json={"dataset": dataset_name, "n_points": int(n_points),
+                  "contamination": contamination, "n_injected": int(n_injected)}
+        )
+        response.raise_for_status()
+        r = response.json()
+    except Exception as e:
+        return f"❌ Erreur: {e}", None
+
+    x = r["timestamps"]
+    idx = r["anomalies"]
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=x, y=r["values"], mode="lines", name="Consommation"))
+    fig.add_trace(go.Scatter(x=[x[i] for i in idx], y=[r["values"][i] for i in idx],
+                             mode="markers", name="Anomalie",
+                             marker=dict(color="red", size=9)))
+    fig.update_layout(template="plotly_white", height=450, xaxis_title="Date",
+                      yaxis_title="Consommation")
+
+    text = f"**{r['n_anomalies']} anomalies détectées**"
+    if r["n_injected"]:
+        text += f" — pics artificiels retrouvés : {r['n_injected_detected']}/{r['n_injected']}"
+    return text, fig
+
+
 # Interface Gradio
 with gr.Blocks(title="Prédiction Énergie - Interface", theme=gr.themes.Soft()) as demo:
     gr.Markdown(
@@ -398,6 +427,25 @@ with gr.Blocks(title="Prédiction Énergie - Interface", theme=gr.themes.Soft())
                 outputs=comp_output
             )
         
+        # Onglet Anomalies
+        with gr.Tab("🚨 Anomalies"):
+            gr.Markdown("### Détection des consommations anormales")
+
+            with gr.Row():
+                ano_dataset = gr.Dropdown(choices=["household", "appliances"],
+                                          value="household", label="Dataset")
+                ano_points = gr.Slider(100, 2000, value=500, step=100, label="Nombre d'heures")
+                ano_cont = gr.Slider(0.005, 0.1, value=0.01, step=0.005, label="Sensibilité")
+                ano_inject = gr.Slider(0, 20, value=0, step=1, label="Pics artificiels (test)")
+
+            ano_btn = gr.Button("🚨 Détecter", variant="primary")
+            ano_text = gr.Markdown()
+            ano_plot = gr.Plot()
+
+            ano_btn.click(fn=show_anomalies,
+                          inputs=[ano_dataset, ano_points, ano_cont, ano_inject],
+                          outputs=[ano_text, ano_plot])
+
         # Tab 6: API Status
         with gr.Tab("🔌 API Status"):
             gr.Markdown("### État de l'API")

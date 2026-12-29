@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, Dict
 import pandas as pd
 import numpy as np
@@ -8,6 +8,7 @@ import joblib
 from pathlib import Path
 
 from src.data.loader import load_dataset, get_target, load_feature_list, load_scaler
+from src.models.anomaly import detect_anomalies
 
 app = FastAPI(
     title="API Prédiction Énergie",
@@ -197,6 +198,26 @@ async def load_model(request: ModelLoadRequest):
             "dataset": request.dataset,
             "model_path": str(model_path)
         }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class AnomalyRequest(BaseModel):
+    dataset: str
+    n_points: int = Field(500, ge=24, le=5000)
+    contamination: float = Field(0.01, gt=0, le=0.2)
+    n_injected: int = Field(0, ge=0, le=50)
+
+
+@app.post("/anomalies/detect")
+async def anomalies_detect(request: AnomalyRequest):
+    """Détecte les consommations anormales"""
+    if request.dataset not in ["household", "appliances"]:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    try:
+        return detect_anomalies(request.dataset, request.n_points,
+                                request.contamination, request.n_injected)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
