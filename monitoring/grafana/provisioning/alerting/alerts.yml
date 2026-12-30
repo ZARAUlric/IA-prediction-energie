@@ -1,0 +1,103 @@
+apiVersion: 1
+groups:
+- orgId: 1
+  name: energie
+  folder: Energie
+  interval: 1m
+  rules:
+  - uid: api_hors_ligne
+    title: API hors ligne
+    condition: B
+    for: 1m
+    noDataState: Alerting
+    execErrState: Error
+    annotations:
+      summary: API hors ligne
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: up{job="api"}
+        instant: true
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: lt
+            params:
+            - 1
+  - uid: derive_donnees
+    title: Dérive des données détectée
+    condition: B
+    for: 1m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: Dérive des données détectée
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: max(energy_drift_psi)
+        instant: true
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0.2
+  - uid: erreurs_api
+    title: Erreurs serveur sur l'API
+    condition: B
+    for: 1m
+    noDataState: OK
+    execErrState: Error
+    annotations:
+      summary: Erreurs serveur sur l'API
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        expr: sum(increase(energy_requests_total{status=~"5.."}[5m])) or vector(0)
+        instant: true
+    - refId: B
+      relativeTimeRange:
+        from: 600
+        to: 0
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: threshold
+        expression: A
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
