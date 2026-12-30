@@ -10,6 +10,7 @@ from pathlib import Path
 from src.data.loader import load_dataset, get_target, load_feature_list, load_scaler
 from src.models.anomaly import detect_anomalies
 from src.models.horizon import forecast
+from src.monitoring.exporter import setup_monitoring
 
 app = FastAPI(
     title="API Prédiction Énergie",
@@ -25,6 +26,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Métriques pour Prometheus
+setup_monitoring(app)
 
 
 class DatasetInfo(BaseModel):
