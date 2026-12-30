@@ -24,6 +24,7 @@ services:
       - "7860:7860"
     volumes:
       - ./results:/app/results
+      - ./monitoring:/app/monitoring
     environment:
       - API_URL=http://api:8000
     working_dir: /app/front

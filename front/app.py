@@ -346,17 +346,21 @@ def format_prediction(result):
     prediction = float(result.get("prediction", 0.0))
     dataset = result.get("dataset", "")
     model = result.get("model_type", "")
-    watts = prediction * 1000
+    # household est en kW ; appliances est une energie en Wh sur une heure
+    if dataset == "appliances":
+        value, watts = f"{prediction:.1f} Wh", prediction
+    else:
+        value, watts = f"{prediction:.4f} kW", prediction * 1000
     return f"""### Resultat de la prediction
 
 | Metrique | Valeur |
 |---|---:|
-| Prediction | **{prediction:.4f} kW** |
-| En Watts | **{watts:.0f} W** |
+| Prediction | **{value}** |
+| Puissance moyenne | **{watts:.0f} W** |
 | Dataset | {dataset} |
 | Modele | {model} |
 
-Le modele predit une consommation de **{prediction:.4f} kWh** pour l'heure suivante (unite selon dataset)."""
+Le modele predit **{value}** pour l'heure suivante."""
 
 
 def create_time_series_plot(df, target_col):
