@@ -1,56 +1,42 @@
-# Front - Interface Gradio
+﻿# Frontend - Interface Gradio
 
-Interface web intuitive pour explorer les données du projet de prédiction énergétique.
+Interface web du projet de prediction de consommation energetique.
 
-## 🚀 Installation
+## Lancer l'interface
 
-```powershell
-cd front
-pip install gradio plotly requests
-```
-
-## 📖 Utilisation
-
-### Lancer l'interface
+Depuis la racine du projet:
 
 ```powershell
-python app.py
+python front/app.py
 ```
 
-L'interface sera accessible sur `http://localhost:7860`
+Interface accessible sur `http://localhost:7860`.
 
-### Fonctionnalités
+## Mode recommande (API + Frontend ensemble)
 
-L'interface propose 4 onglets :
+```powershell
+python deploy_app.py
+```
 
-1. **📋 Vue d'ensemble**
-   - Informations générales sur les datasets (household, appliances)
-   - Métriques : nombre de features, lignes train/val/test, périodes
-   - Variable cible
+- API: `http://localhost:8000` (docs: `/docs`)
+- Frontend: `http://localhost:8000/ui`
 
-2. **🔍 Exploration des données**
-   - Visualisation des données brutes
-   - Choix du dataset (household/appliances)
-   - Choix du split (train/val/test)
-   - Nombre de lignes à afficher (5-50)
-   - Graphique temporel de la variable cible
+## Interfaces disponibles
 
-3. **🔧 Features**
-   - Liste complète des features disponibles
-   - Variable cible
-   - Nombre total de features
+1. **Vue d'ensemble** : informations sur les datasets (cible, features, periodes, volumes).
+2. **Exploration des donnees** : apercu des echantillons train/val/test + graphique temporel.
+3. **Features** : liste des features utilisees par dataset.
+4. **Prediction** : formulaire de prediction (Household / Appliances), chargement du modele via API, prediction temps reel.
+5. **Prevision long terme** : prevision multi-horizon (24h / 7 jours) avec comparaison au reel.
+6. **Anomalies** : detection d'anomalies sur une fenetre de consommation.
+7. **Comparaison modeles** : tableau et graphique des metriques depuis `results/`.
+8. **Monitoring drift** : visualisation du rapport de drift depuis `monitoring/`.
+9. **API Status** : verification de l'etat de l'API.
 
-4. **🔌 API Status**
-   - Vérification de l'état de l'API
-   - Liste des endpoints disponibles
+## Notes
 
-## 🔧 Dépendances
-
-- gradio>=5.16.0
-- plotly>=5.24.1
-- requests
-- pandas
-
-## 📝 Note
-
-L'interface nécessite que l'API FastAPI soit lancée sur `http://localhost:8000`. Voir `../README.md` pour lancer l'API.
+- Les onglets **Comparaison** et **Monitoring drift** fonctionnent a partir des fichiers locaux du projet.
+- Les onglets **Prediction**, **Prevision long terme**, **Anomalies** et l'exploration API necessitent l'API backend.
+- Variables utiles:
+  - `API_URL` (defaut: `http://localhost:8000`)
+  - `PORT` (pour `deploy_app.py`)
